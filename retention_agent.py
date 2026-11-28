@@ -31,11 +31,12 @@ MODEL = os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3.8-flash"
 PROMPT_VERSION = "retention-prompt-v1"
 MAX_STEPS = 6  # model turns; the last one may not call tools, so it must answer
 
-# Euros per million tokens at paid Flash prices, converted at ~0.92 EUR/USD. CHECK the current
-# price of the model you use on https://ai.google.dev/pricing and update these two numbers.
+# Euros per million tokens, paid tier of gemini-3.8-flash (https://ai.google.dev/pricing,
+# checked 2026-11-28): $0.75 in / $3.75 out (thinking tokens billed as output) until
+# 2026-12-31, then $1.50 / $7.50 from 2027-01-01. Converted at 0.96 EUR/USD (1 EUR = 1.04 USD).
 # On the free tier the real cost is 0; we report what it would cost when paid.
-PRICE_IN_EUR_PER_M = 0.30 * 0.92
-PRICE_OUT_EUR_PER_M = 2.50 * 0.92
+PRICE_IN_EUR_PER_M = 0.75 * 0.96
+PRICE_OUT_EUR_PER_M = 3.75 * 0.96
 
 # How much we may spend to keep a customer: this share of the revenue we expect to
 # lose over the next 12 months (probability x monthly charges x 12). A TEAM DECISION.
