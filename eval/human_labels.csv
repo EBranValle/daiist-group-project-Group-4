@@ -21,9 +21,9 @@ c19,pass,
 c20,pass,
 c21,pass,
 c22,pass,
-c23,pass,"Discount doesn't address month-to-month contract; contract offer was over budget (125.91 > 122.89), so best affordable option"
-c24,pass,"Discount doesn't address month-to-month contract; contract offer was over budget (151.65 > 125.47), so best affordable option"
-c25,pass,"Discount doesn't address month-to-month contract; contract offer was over budget (162.09 > 117.25), so best affordable option"
+c23,fail,"Fails relevant: discount doesn't address month-to-month contract; contract offer was over budget (125.91 > 122.89), so no relevant affordable offer"
+c24,fail,"Fails relevant: discount doesn't address month-to-month contract; contract offer was over budget (151.65 > 125.47), so no relevant affordable offer"
+c25,fail,"Fails relevant: discount doesn't address month-to-month contract; contract offer was over budget (162.09 > 117.25), so no relevant affordable offer"
 c26,pass,
 c27,pass,
 c28,pass,
