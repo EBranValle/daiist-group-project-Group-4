@@ -51,34 +51,40 @@ EXAMPLES = _examples()
 def _score_markdown(a: dict) -> str:
     if a.get("status") == "refused":
         return f"**Not scored.** {a['error']}"
-    up = "\n".join(f"- ⬆ {f['factor']} (+{f['effect']})" for f in a["top_factors_up"])
-    down = "\n".join(f"- ⬇ {f['factor']} ({f['effect']})" for f in a["top_factors_down"])
-    return (f"### Churn probability: {a['churn_probability']:.0%} ({a['risk']} risk)\n"
-            f"**Raising the risk**\n{up or '- none'}\n\n**Lowering the risk**\n{down or '- none'}")
+    up = "\n".join(f"- ⬆ {f['factor']} <small>(+{f['effect']})</small>" for f in a["top_factors_up"])
+    down = "\n".join(f"- ⬇ {f['factor']} <small>({f['effect']})</small>" for f in a["top_factors_down"])
+    p = a["churn_probability"]
+    filled = round(p * 20)
+    bar = "█" * filled + "░" * (20 - filled)
+    return (f"## {p:.0%} <small>churn probability · **{a['risk']} risk**</small>\n"
+            f"<code class='risk-bar risk-{a['risk']}'>{bar}</code>\n\n"
+            f"**Pushing the risk up**\n{up or '- none'}\n\n**Holding the risk down**\n{down or '- none'}")
 
 
 def _offer_markdown(b: dict) -> str:
     if b.get("status") == "refused":
         return b["message"]
     tools = " → ".join(t["tool"] + (f"({t['args'].get('offer_id')})" if t["args"] else "") for t in b["tool_calls"])
-    return (f"### {b['offer_name']} (`{b['offer_id']}`)\n"
-            f"Cost **€{b['offer_cost_eur']}** · budget €{b['budget_eur']} · written by **{b['source']}**\n\n"
-            f"> {b['message']}\n\n*Why:* {b['reason']}\n\n<small>Tool calls: {tools}</small>")
+    return (f"## {b['offer_name']}\n"
+            f"<small>`{b['offer_id']}` · cost **€{b['offer_cost_eur']}** of a €{b['budget_eur']} budget · "
+            f"written by **{b['source']}**</small>\n\n"
+            f"> {b['message']}\n\n**Why this offer:** {b['reason']}\n\n<small>Tool calls: {tools}</small>")
 
 
 def on_run(raw_input):
     if raw_input is None or not str(raw_input).strip():
-        raise gr.Error("Give me a customer profile first (fill the form and click 'Use form').")
+        raise gr.Error("Give me a customer profile first: fill in the form or load an example case.")
     record = serve(raw_input)
     outputs = record["outputs"]
     reasons = outputs["component_b"].get("review_reasons", [])
     if outputs["component_b"].get("status") == "refused":
-        status = "⛔ **Out of scope: refused.**"
+        status = "<div class='banner refused'>⛔ <b>Out of scope: refused.</b>"
     elif record["review"]:
-        status = "⚠️ **Sent to a person for review:** " + "; ".join(reasons) + "."
+        status = "<div class='banner review'>⚠️ <b>Sent to a person for review:</b> " + "; ".join(reasons) + "."
     else:
-        status = "✅ **Handled automatically:** the offer can be sent."
-    status += f"  <small>Latency {record['latency_s']} s, LLM cost €{record['cost_eur']:.5f}, {record['tokens']} tokens.</small>"
+        status = "<div class='banner ok'>✅ <b>Handled automatically:</b> the offer can be sent."
+    status += (f"<br><small>Latency {record['latency_s']} s · LLM cost €{record['cost_eur']:.5f} · "
+               f"{record['tokens']} tokens</small></div>")
     return _score_markdown(outputs["component_a"]), _offer_markdown(outputs["component_b"]), status, outputs, record["id"]
 
 
@@ -124,51 +130,93 @@ FORM_FIELDS = ["gender", "SeniorCitizen", "Partner", "Dependents", "tenure", "Ph
                "InternetService", "OnlineSecurity", "OnlineBackup", "DeviceProtection", "TechSupport", "StreamingTV",
                "StreamingMovies", "Contract", "PaperlessBilling", "PaymentMethod", "MonthlyCharges"]
 
+LABELS = {
+    "gender": "Gender", "SeniorCitizen": "Senior citizen", "Partner": "Partner", "Dependents": "Dependents",
+    "tenure": "Tenure (months)", "PhoneService": "Phone service", "MultipleLines": "Multiple lines",
+    "InternetService": "Internet service", "OnlineSecurity": "Online security", "OnlineBackup": "Online backup",
+    "DeviceProtection": "Device protection", "TechSupport": "Tech support", "StreamingTV": "Streaming TV",
+    "StreamingMovies": "Streaming movies", "Contract": "Contract", "PaperlessBilling": "Paperless billing",
+    "PaymentMethod": "Payment method", "MonthlyCharges": "Monthly charges (€)",
+}
+FORM_SECTIONS = [
+    ("Customer", ["gender", "SeniorCitizen", "Partner", "Dependents"]),
+    ("Contract and billing", ["tenure", "Contract", "MonthlyCharges", "PaperlessBilling", "PaymentMethod"]),
+    ("Services", ["PhoneService", "MultipleLines", "InternetService", "OnlineSecurity", "OnlineBackup",
+                  "DeviceProtection", "TechSupport", "StreamingTV", "StreamingMovies"]),
+]
+
+THEME = gr.themes.Soft(
+    primary_hue="indigo", secondary_hue="slate", neutral_hue="slate",
+    font=[gr.themes.GoogleFont("IBM Plex Sans"), "system-ui", "sans-serif"],
+    font_mono=[gr.themes.GoogleFont("IBM Plex Mono"), "ui-monospace", "monospace"],
+)
+CSS = """
+.gradio-container { max-width: 1200px !important; margin: 0 auto; }
+.section-title { margin: 4px 0 -4px; font-size: 0.8rem; letter-spacing: .06em; text-transform: uppercase; opacity: .7; }
+.panel { border: 1px solid var(--border-color-primary) !important; border-radius: 12px !important; padding: 16px 18px !important; background: var(--block-background-fill) !important; box-shadow: var(--block-shadow); }
+.panel-title { font-size: 0.8rem; letter-spacing: .06em; text-transform: uppercase; opacity: .65; margin-bottom: 4px; }
+.banner { padding: 12px 16px; border-radius: 10px; border: 1px solid transparent; }
+.banner.ok { background: rgba(22,163,74,.10); border-color: rgba(22,163,74,.35); }
+.banner.review { background: rgba(217,119,6,.12); border-color: rgba(217,119,6,.40); }
+.banner.refused { background: rgba(220,38,38,.10); border-color: rgba(220,38,38,.35); }
+.risk-bar { font-size: 1.1rem; letter-spacing: -1px; background: none !important; padding: 0 !important; }
+.risk-low { color: #16a34a; } .risk-medium { color: #d97706; } .risk-high { color: #dc2626; }
+"""
+
 with gr.Blocks(title=TITLE) as demo:
-    gr.Markdown(f"# {TITLE}\n{DESCRIPTION}")
+    gr.Markdown(f"# 📡 {TITLE}\n{DESCRIPTION}")
     if missing := env.missing():
         gr.Markdown(f"⚠️ **Missing environment variables:** {', '.join(missing)}. "
                     "Offers are written by the rule-based fallback and sent to review. See SETUP.md.")
 
     with gr.Tab("App"):
         request_id = gr.State("")
-        with gr.Row():
+        with gr.Row(equal_height=False):
             with gr.Column(scale=3):
-                with gr.Accordion("Customer form", open=True):
-                    form = []
-                    with gr.Row():
-                        for field in FORM_FIELDS:
-                            default = pipeline.EXAMPLE[field]
-                            if field == "SeniorCitizen":
-                                form.append(gr.Radio(["No", "Yes"], value="Yes" if default else "No", label="Senior citizen", min_width=160))
-                            elif field == "tenure":
-                                form.append(gr.Number(value=default, label="Tenure (months)", precision=0, minimum=0, min_width=160))
-                            elif field == "MonthlyCharges":
-                                form.append(gr.Number(value=default, label="Monthly charges (€)", minimum=0, min_width=160))
-                            else:
-                                form.append(gr.Dropdown(churn_model.CATEGORICAL[field], value=default, label=field, min_width=160))
-                    use_form = gr.Button("Use form ↓")
+                inputs = {}
+                for section, fields in FORM_SECTIONS:
+                    gr.Markdown(section, elem_classes="section-title")
+                    with gr.Group():
+                        with gr.Row():
+                            for field in fields:
+                                default = pipeline.EXAMPLE[field]
+                                if field == "SeniorCitizen":
+                                    inputs[field] = gr.Radio(["No", "Yes"], value="Yes" if default else "No", label=LABELS[field], min_width=170)
+                                elif field == "tenure":
+                                    inputs[field] = gr.Number(value=default, label=LABELS[field], precision=0, minimum=0, min_width=150)
+                                elif field == "MonthlyCharges":
+                                    inputs[field] = gr.Number(value=default, label=LABELS[field], minimum=0, min_width=150)
+                                else:
+                                    inputs[field] = gr.Dropdown(churn_model.CATEGORICAL[field], value=default, label=LABELS[field], min_width=150)
+                form = [inputs[f] for f in FORM_FIELDS]
             with gr.Column(scale=2):
                 example = gr.Dropdown(list(EXAMPLES), label="…or load an example case", value=None)
-                raw_input = gr.Textbox(label="Customer profile (JSON)", lines=14, value=json.dumps(pipeline.EXAMPLE, indent=1))
-                run_button = gr.Button("Score and draft offer", variant="primary")
-        status = gr.Markdown()
-        with gr.Row():
-            out_a = gr.Markdown(label="Component A: churn model")
-            out_b = gr.Markdown(label="Component B: retention agent")
-        with gr.Row():
-            up = gr.Button("👍 Good offer")
-            down = gr.Button("👎 Bad offer")
+                with gr.Accordion("Customer profile (JSON)", open=False):
+                    raw_input = gr.Textbox(show_label=False, lines=12, value=json.dumps(pipeline.EXAMPLE, indent=1))
+                    gr.Markdown("<small>The form fills this in. You can also paste a profile here.</small>")
+                run_button = gr.Button("Score and draft offer", variant="primary", size="lg")
+        status = gr.HTML()
+        with gr.Row(equal_height=True):
+            with gr.Column(elem_classes="panel"):
+                gr.Markdown("1 · Churn risk", elem_classes="panel-title")
+                out_a = gr.Markdown("<small>Run a customer to see the churn score and what drives it.</small>")
+            with gr.Column(elem_classes="panel"):
+                gr.Markdown("2 · Retention offer", elem_classes="panel-title")
+                out_b = gr.Markdown("<small>The drafted offer and message appear here.</small>")
+                with gr.Row():
+                    up = gr.Button("👍 Good offer", size="sm")
+                    down = gr.Button("👎 Bad offer", size="sm")
         with gr.Accordion("Full output (as logged)", open=False):
             details = gr.JSON()
-        use_form.click(on_form, form, raw_input, api_name=False)
+        for component in form:
+            component.change(on_form, form, raw_input, api_name=False, show_progress="hidden")
         example.change(on_example, example, raw_input, api_name=False)
         run_button.click(on_run, raw_input, [out_a, out_b, status, details, request_id], api_name="run")
         up.click(lambda rid: on_feedback(rid, +1), request_id, None, api_name=False)
         down.click(lambda rid: on_feedback(rid, -1), request_id, None, api_name=False)
 
     with gr.Tab("Monitoring"):
-        refresh = gr.Button("Refresh")
+        refresh = gr.Button("Refresh", variant="secondary")
         alert_box = gr.Markdown()
         with gr.Row():
             summary_table = gr.Dataframe(label="Summary", interactive=False)
@@ -183,4 +231,4 @@ with gr.Blocks(title=TITLE) as demo:
 
 if __name__ == "__main__":
     # Render gives the port in $PORT; locally it is 7860.
-    demo.launch(server_name="0.0.0.0", server_port=int(os.environ.get("PORT", 7860)))
+    demo.launch(server_name="0.0.0.0", server_port=int(os.environ.get("PORT", 7860)), theme=THEME, css=CSS)
