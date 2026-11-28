@@ -3,7 +3,7 @@
 # Render also creates the logs database declared at the end of this file.
 services:
   - type: web
-    name: daiist-group-project
+    name: churn-rescue
     runtime: python          # Python version from .python-version, packages from uv.lock
     plan: free
     region: frankfurt
@@ -16,7 +16,7 @@ services:
     envVars:
       - key: GEMINI_API_KEY
         sync: false
-      - key: ROBOFLOW_API_KEY
+      - key: GEMINI_MODEL       # optional: leave empty for the default
         sync: false
       - key: DATABASE_URL       # the logs database below; logbook.py writes to it
         fromDatabase:

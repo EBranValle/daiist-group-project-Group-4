@@ -88,3 +88,21 @@ uv run python check.py --url <url>        # also wakes your online app and sends
 ```
 
 `check.py` uses the keys in your environment, exactly as the professor will use his. If it fails for you, it will fail when grading too. Before you tag `final`, run it in a **fresh clone** of your fork, with a `.env` holding only the keys listed in `.env.example`. That is the quickest way to find a file you forgot to commit.
+
+## Our product: Churn Rescue
+
+Data: `data/telco_churn.csv`, the Telco Customer Churn dataset (IBM sample data, also on Kaggle as
+`blastchar/telco-customer-churn`), 7,043 customers, no names. It is committed, so there is no download step.
+
+Everything below is already committed; rerun only if you change the model or the data:
+
+```bash
+uv run python churn_model.py        # component A: train, compare with gradient boosting, save models/churn_model.joblib
+uv run python make_eval_sets.py     # draft eval/cases.csv, reference.csv, shifted.csv from the held-out split
+uv run python main.py reference     # monitoring/reference_features.csv
+uv run python main.py evaluate      # all the numbers for REPORT.md (needs GEMINI_API_KEY for the agent and the judge)
+```
+
+Only `GEMINI_API_KEY` is needed. Without it the app still runs, but offers come from a rule-based
+fallback and every case goes to review. Gemini answers are cached in `.cache/` (git-ignored), so a
+second `evaluate` or `drift-demo` run doesn't spend the free quota again.

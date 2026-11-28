@@ -20,6 +20,14 @@ NOISE_MULTIPLE = 2     # ...and this many times the PSI expected by chance (psi_
 WINDOW = 100           # the drift check looks at the last WINDOW requests...
 MIN_WINDOW = 20        # ...and stays silent with fewer than this
 THUMBS_DOWN_ALERT = 0.4  # PLACEHOLDER: alert when this share of rated requests is 👎
+FALLBACK_ALERT = 0.2     # alert when more than this share of offers is written by the fallback (Gemini down / quota)
+
+
+def _component_b(logs: pd.DataFrame, key: str) -> pd.Series:
+    """One field of component B's output for each logged request (None if absent)."""
+    if "outputs" not in logs:
+        return pd.Series([None] * len(logs), index=logs.index)
+    return logs["outputs"].map(lambda o: ((o or {}).get("component_b") or {}).get(key))
 
 
 def _bin(values: np.ndarray, reference: np.ndarray, bins: int) -> np.ndarray:
@@ -105,6 +113,11 @@ def quality(logs: pd.DataFrame, freq: str = "h") -> pd.DataFrame:
     })
     if "f_confidence" in df:
         signals["mean confidence"] = df["f_confidence"].resample(freq).mean()
+    if "f_churn_probability" in df:
+        signals["mean churn probability"] = df["f_churn_probability"].resample(freq).mean()
+    source = _component_b(df, "source")
+    scored = source.notna()
+    signals["share fallback (no agent)"] = (source[scored] == "fallback").astype(float).resample(freq).mean()
     long = signals.reset_index(names="time").melt("time", var_name="signal", value_name="value")
     return long.dropna()
 
@@ -125,6 +138,19 @@ def summary(logs: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({"metric": list(rows), "value": [str(v) for v in rows.values()]})
 
 
+def offer_mix(logs: pd.DataFrame) -> pd.DataFrame:
+    """How many requests ended in each action / offer."""
+    if logs.empty:
+        return pd.DataFrame(columns=["action", "requests", "share"])
+    status, offer = _component_b(logs, "status"), _component_b(logs, "offer_id")
+    action = pd.Series(
+        ["refused" if s == "refused" else "review" if r else str(o) for s, r, o in zip(status, logs["review"], offer)],
+        index=logs.index)
+    counts = action.value_counts()
+    return pd.DataFrame({"action": counts.index, "requests": counts.values,
+                         "share": [f"{v / len(logs):.0%}" for v in counts.values]})
+
+
 def alerts(logs: pd.DataFrame, reference: pd.DataFrame | None) -> list[str]:
     """The alert rules. Each fired alert is one message."""
     fired = []
@@ -136,4 +162,8 @@ def alerts(logs: pd.DataFrame, reference: pd.DataFrame | None) -> list[str]:
     rated = window["feedback"].dropna().astype(float) if not window.empty else pd.Series(dtype=float)
     if len(rated) >= MIN_WINDOW and (rated < 0).mean() > THUMBS_DOWN_ALERT:
         fired.append(f"{(rated < 0).mean():.0%} of the last {len(rated)} rated requests are 👎 (> {THUMBS_DOWN_ALERT:.0%}).")
+    source = _component_b(window, "source").dropna() if not window.empty else pd.Series(dtype=object)
+    if len(source) >= 5 and (source == "fallback").mean() > FALLBACK_ALERT:
+        fired.append(f"{(source == 'fallback').mean():.0%} of the last {len(source)} offers came from the rule-based "
+                     f"fallback (> {FALLBACK_ALERT:.0%}): is Gemini down or out of quota?")
     return fired

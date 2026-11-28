@@ -1,0 +1,4 @@
+policy,revenue_kept_eur,offer_cost_eur,review_cost_eur,net_value_eur
+nobody gets an offer,0,0,0,0
+baseline: 10% off for 3 months to everyone,48987,20152,0,28835
+product,65298,21156,1456,42685
