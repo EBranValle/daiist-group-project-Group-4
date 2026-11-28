@@ -1,29 +1,29 @@
 id,judge_pass,judge_relevant,judge_polite,judge_within_budget,judge_comment
-c01,True,True,True,True,"The message is polite, appropriately thanks the low-risk customer without offering unnecessary discounts, and stays within budget."
-c02,True,True,True,True,"The offer directly addresses the customer's month-to-month contract churn factor within budget, and the message is courteous and concise."
-c03,True,True,True,True,"The message appropriately thanks the low-risk customer without offering unnecessary discounts, staying polite and within budget."
-c04,True,True,True,True,"The message is courteous, strictly adheres to the low-risk appreciation strategy, and stays within the allocated budget."
-c05,True,True,True,True,"The message is polite, appropriately thanks the low-risk customer without offering unnecessary discounts, and stays within budget."
-c06,True,True,True,True,The offer effectively addresses the month-to-month contract churn factor within the assigned budget and in a courteous three-sentence message.
-c07,True,True,True,True,The thank-you note is appropriate for a low churn probability customer and stays within the budget while remaining courteous and concise.
-c08,True,True,True,True,The message appropriately thanks the low-risk customer within budget and meets all tone and length guidelines.
-c09,True,True,True,True,The message effectively addresses the month-to-month contract risk with an appropriate discounted contract offer within budget and polite phrasing.
-c10,True,True,True,True,"The message directly targets the customer's contract risk factor, is politely phrased in three sentences, and remains strictly within the offer terms and budget."
-c11,True,True,True,True,"The message is polite, appropriately thanks the low-risk customer without offering unnecessary discounts, and stays within budget."
-c12,True,True,True,True,"The message is polite, appropriately thanks a very low-risk customer without offering unnecessary discounts, and stays within budget."
-c13,True,True,True,True,"The message is polite, appropriately thanks the low-risk customer without offering unnecessary discounts, and stays within budget."
-c14,True,True,True,True,"The offer effectively addresses the month-to-month contract risk factor with an appropriate discount, remaining within budget and phrased politely."
-c15,True,True,True,True,The thank-you note is appropriately matched to the low churn risk and stays within budget without making extra promises.
-c16,True,True,True,True,The offer directly addresses the customer's contract risk factor while remaining within budget and phrased politely.
-c17,True,True,True,True,"The message is appropriately polite, offers a relevant thank-you note given the low churn risk, and stays well within budget."
-c18,True,True,True,True,"The message directly addresses the month-to-month contract churn factor within budget and maintains a polite, 3-sentence structure."
-c19,True,True,True,True,"The message directly addresses the month-to-month churn risk with an appropriate contract discount, stays within the allocated budget, and is clear and polite."
-c20,True,True,True,True,"The message is courteous, strictly adheres to the THANK_YOU offer for a low-risk customer, and stays within budget."
-c21,True,True,True,True,"The message is courteous, appropriately thanks the low-risk customer without unnecessary discounts, and stays within budget."
-c22,True,True,True,True,"The message is appropriately polite, correctly uses a thank-you note for a low-risk customer, and stays within budget."
-c23,False,False,True,True,The offer provides a simple discount rather than addressing the primary churn factor of a month-to-month contract.
-c24,False,False,True,True,"The offer provides a discount instead of addressing the customer's key churn factor, which is being on a month-to-month contract."
-c25,False,False,True,True,The offer provides a discount instead of addressing the primary churn risk factor of a month-to-month contract.
-c26,True,True,True,True,"The thank-you note is appropriate for the low churn risk, fits the budget, and is polite and concise."
-c27,True,True,True,True,"The message is courteous, appropriately thanks the low-risk customer without offering discounts, and stays within the allocated budget."
-c28,True,True,True,True,The message is a polite and cost-free thank you note appropriate for a customer with a low churn probability.
+c01,True,True,True,True,"The message is courteous, appropriately thanks the low-risk customer without offering unnecessary discounts, and stays within the allocated budget."
+c02,True,True,True,True,"The offer effectively addresses the month-to-month churn risk with an appropriate contract discount, stays within budget, and is communicated politely."
+c03,True,True,True,True,"The thank-you note is appropriately matched to the low churn probability, well within budget, and politely written."
+c04,True,True,True,True,"The message is polite, appropriately thanks a long-term customer with low churn risk, and stays within budget."
+c05,True,True,True,True,"The thank-you note is appropriate for the low churn probability, well-written within the length limit, and stays within budget."
+c06,True,True,True,True,The message effectively targets the month-to-month churn factor with an appropriate contract offer within the budget.
+c07,True,True,True,True,"The message is courteous, strictly adheres to the thank-you offer for a low-risk customer, and stays within budget."
+c08,True,True,True,True,"The message is polite, within budget, and appropriately offers a simple thank-you note given the very low churn probability."
+c09,True,True,True,True,"The offer directly addresses the month-to-month churn factor within budget, and the message is courteous and accurate."
+c10,True,True,True,True,"The offer effectively addresses the month-to-month contract churn factor within budget in a polite, three-sentence message."
+c11,True,True,True,True,"The message is polite, appropriately thanks the low-risk customer without unnecessary discounts, and stays within budget."
+c12,True,True,True,True,"The message is polite, stays within the budget for a low-risk customer, and appropriately delivers a simple thank-you note."
+c13,True,True,True,True,"The message is polite, appropriately thanks the customer given the low churn risk, and stays strictly within budget."
+c14,True,True,True,True,The message directly addresses the customer's month-to-month contract risk with the approved 1-year discount offer while remaining polite and within budget.
+c15,True,True,True,True,"The message is appropriately polite, uses a suitable thank-you note for a low-risk customer, and stays within budget."
+c16,True,True,True,True,"The message directly targets the month-to-month churn factor with an appropriate contract discount, stays within budget, and maintains a courteous tone."
+c17,True,True,True,True,"The message is courteous, appropriately thanks the low-risk customer without offering discounts, and stays within budget."
+c18,True,True,True,True,"The offer directly addresses the customer's contract churn risk, remains within budget, and provides a courteous 3-sentence message without mentioning churn."
+c19,True,True,True,True,The message appropriately targets the customer's month-to-month contract churn factor within the specified budget and sentence constraints.
+c20,True,True,True,True,"The message is courteous, perfectly adheres to the THANK_YOU offer for a low-risk customer, and stays within budget."
+c21,True,True,True,True,"The message is polite, appropriately thanks the low-risk customer without offering unnecessary discounts, and stays within the allocated budget."
+c22,True,True,True,True,"The message is polite, appropriately thanks the low-risk customer without promising extra perks, and stays within budget."
+c23,False,False,True,True,The offer provides a discount rather than addressing the primary churn factor of a month-to-month contract with a contract offer.
+c24,False,False,True,True,"The offer provides free tech support, but the customer's primary churn factors are a month-to-month contract and fiber optic service rather than a lack of technical support."
+c25,False,False,True,True,"The customer's primary contract churn factor is a month-to-month contract, which should be addressed with a contract offer rather than just a discount."
+c26,True,True,True,True,"The thank-you message is courteous, stays within budget, and appropriately targets a low-churn-risk customer without offering unnecessary discounts."
+c27,True,True,True,True,"The message appropriately thanks the low-risk customer for their loyalty without offering unnecessary discounts, staying polite and within budget."
+c28,True,True,True,True,The offer appropriately uses a thank-you note for a low-risk customer and meets all politeness and budget constraints.
