@@ -1,58 +1,226 @@
 # Group Assignment Report
 
-- **Team** (Blackboard group name):
-- **Section**: [BBADBA 5A | BBADBA 5B | PPLEDBA 5A]
-- **App URL** (on Render):
-- **Final commit** (tag `final`):
+- **Team** (Blackboard group name): Group 4
+- **Section**: BBADBA 5B
+- **App URL** (on Render): https://churn-rescue.onrender.com
+- **Final commit** (tag `final`): see the `final` tag in this repo
 
-*At most about 3,000 words, tables excluded. Members and who did what go in CONTRIBUTIONS.md.*
+*Members and who did what are in CONTRIBUTIONS.md.*
 
 ## Business case
 
-*Who uses it, which decision or task it supports, what happens today without it (the baseline), the success metric, and a rough value in euros with the assumptions behind it.*
+**Who uses it.** The retention team of a consumer telecom operator: the account managers who decide which customers get a retention offer, and what it says.
+
+**The decision it supports.** For each customer, whether to spend retention budget on them, which offer to make, and what message to send; or to pass the case to a person.
+
+**The baseline (what happens today).** A blanket campaign: every customer gets 10% off for 3 months (`DISC10_3M`). It needs no analysis, but it gives money to customers who were going to stay and offers the same small discount to customers who leave for very different reasons (contract type, missing tech support, price).
+
+**Success metric.** Net value over 12 months: revenue kept from customers who would otherwise have left, minus the cost of the offers, minus the cost of human review. Secondary: the share of cases where the product takes the right action (end-to-end evaluation), and the quality of the offers as judged against our rubric.
+
+**Rough value.** On the 1,409 held-out test customers, over 12 months (`eval/value.csv`):
+
+| Policy | Revenue kept | Offer cost | Review cost | Net value |
+|---|---|---|---|---|
+| Nobody gets an offer | €0 | €0 | €0 | €0 |
+| Baseline: 10% off for 3 months to everyone | €48,987 | €20,152 | €0 | €28,835 |
+| **Product** | **€65,298** | **€21,156** | **€1,456** | **€42,685** |
+
+That is about €30 of net value per scored customer per year, against €20 for the blanket campaign: **+48%** for roughly the same offer budget.
+
+Assumptions (team decisions, in `evaluate.py` and `retention_agent.py`):
+- Share of would-be churners an offer keeps: 0% for a thank-you note, 15% for 10% off 3 months, 30% for 20% off 6 months, 35% for 15% off with a one-year contract, 20% for the tech-support and security add-ons. These are assumptions, not measured; they are in the range reported for retention campaigns, and the ranking of policies does not depend on their exact values as long as targeted offers keep at least as many customers as the blanket one.
+- A reviewed case costs €4 (about 6 minutes of an account manager).
+- Retention budget per customer: 25% of the revenue we expect to lose over 12 months (churn probability × monthly charges × 12).
+- Monthly charges in the dataset are read as euros.
+
+**Volume.** We assume a mid-size operator that scores about **500 customers a working day** (about 11,000 a month), for example every customer approaching the end of a billing cycle.
 
 ## Architecture
 
-*The two components and how one feeds the other: a diagram plus a short walk-through of one request from input to output. Which models or APIs, and why those. What you reused from assignments 1–3, and whose it was.*
+```
+customer profile (JSON)
+        │
+        ▼
+┌──────────────────────────┐   refused if not a valid profile
+│ Component A: churn model │──────────────────────────────▶ "out of scope"
+│ logistic regression      │
+│ → probability + top 3    │
+│   factors up / down      │
+└────────────┬─────────────┘
+             │ probability, factors, profile
+             ▼
+┌──────────────────────────┐   tools: lookup_offer_catalog,
+│ Component B: Gemini agent│          compute_discount_cost
+│ gemini-3.8-flash         │
+│ → offer + message + why  │
+└────────────┬─────────────┘
+             ▼
+   guardrails in code (offer exists, eligible, within budget)
+             ▼
+   review rule: uncertain score (0.40–0.60), high value (≥ €100/month),
+   guardrail problem, or fallback offer  ──▶ sent to a person
+             ▼
+   log record (logbook.py) → Monitoring tab
+```
+
+**One request, end to end.** A 4-month fibre customer on a month-to-month contract with no tech support, paying €85.50/month:
+1. `pipeline.read_input` parses and cleans the JSON (it accepts messy input: lower-case values, numbers as text, extra fields) and refuses anything that is not a valid profile, without calling any model.
+2. Component A scores it: churn probability 71% (high risk). Top factors raising the risk: short tenure, fibre optic, month-to-month contract.
+3. Component B receives the profile, the probability and the factors. It calls `lookup_offer_catalog` (the offers this customer is eligible for), then `compute_discount_cost` for the offers it considers (cost against a budget of €183), and chooses `CONTRACT_1Y_15` (15% off for 12 months when switching to a one-year contract, cost €153.90). It writes a 3-sentence message and a one-line reason for the account team.
+4. Guardrails in code check the offer exists, is eligible and fits the budget. The review rule finds nothing to flag, so the banner says the offer can be sent.
+5. The request is logged with its features, outputs, versions, latency, tokens and cost.
+
+**Why these models.**
+- *Component A: logistic regression* (scikit-learn), compared with gradient boosting on the same split. Gradient boosting is marginally better on ROC AUC (0.844 vs 0.839), but logistic regression gives an exact per-customer explanation (coefficient × standardised value), which is what component B needs to choose an offer that addresses *why* this customer may leave. It also runs in 14 ms and fits in Render's free 512 MB.
+- *Component B: Gemini (gemini-3.8-flash)* through the API, with function calling. Choosing an offer and writing a short, polite message is a language task; tool calls keep the money arithmetic out of the model (it asks the tool for costs instead of computing them). Flash is cheap (€0.005 per request) and fast enough (10 s median).
+- A *rule-based fallback* picks the cheapest eligible offer that fits if Gemini fails or there is no key; those cases always go to review.
+
+**Reused from assignments 1–3.** *[Team: confirm and fill in. Candidates: the logistic-regression workflow and Gradio dashboard (assignment 1), the cost-based threshold with human review (assignment 2), the Gemini calls with tools and the caching of model outputs (assignment 3). Say whose submission each came from.]*
 
 ## Data
 
-*Where each component's data comes from, with links, licences and sizes. Confirm that there is no personal data in your inputs or logs.*
+| Component | Source | Licence | Size |
+|---|---|---|---|
+| A (training and test) | Telco Customer Churn, IBM sample data, also on [Kaggle (blastchar/telco-customer-churn)](https://www.kaggle.com/datasets/blastchar/telco-customer-churn) | IBM sample dataset; IBM publishes it for learning and demos but states no open licence. Used here for education only. | 7,043 customers × 21 columns, 1 MB |
+| B (offer catalog) | Written by us (`retention_agent.CATALOG`), 6 offers with assumed costs | ours | 6 rows |
+| Evaluation | `eval/cases.csv`: 32 cases, drafted from real customers of the held-out test split, then reviewed by the team; `eval/reference.csv`: 100 customers of the train split; `eval/shifted.csv`: 12 senior citizens from the test split | derived from the above | see Evaluation |
+
+Split: 80/20, stratified, fixed seed; the customer IDs of each side are in `data/split.json`.
+
+**No personal data.** The dataset has no names, addresses, emails or phone numbers. `customerID` is dropped at load time and never used, logged or shown. The logs hold only the profile summary (contract, internet service, tenure, monthly charges, senior flag), the model features and outputs. `gender` is an input field of the dataset; it is not among the factors the app shows and it plays no role in the offer rules.
 
 ## Evaluation
 
 ### Components
 
-*Each component on its own: the metric, the result, the test data and its size.*
+**Component A** on the held-out test split (1,409 customers, `eval/component_a_metrics.csv`):
+
+| Model | ROC AUC | Accuracy | Precision | Recall | F1 | Brier |
+|---|---|---|---|---|---|---|
+| Baseline: training churn rate | 0.500 | 0.735 | 0.000 | 0.000 | 0.000 | 0.195 |
+| **Logistic regression (used)** | **0.839** | 0.796 | 0.636 | 0.546 | 0.587 | 0.139 |
+| Gradient boosting | 0.844 | 0.803 | 0.667 | 0.513 | 0.580 | 0.136 |
+
+The probabilities are well calibrated, which matters because the budget and the review rule use them directly (`eval/calibration.csv`): customers scored 0.2–0.4 churn 29% of the time (mean prediction 0.29), those scored 0.6–0.8 churn 70% (mean 0.69). The top bin (0.8–1.0) is slightly over-confident (0.83 predicted, 0.72 observed) but holds only 18 customers.
+
+**Component B** on the 28 cases with an offer: Gemini wrote 100% of the offers (no fallback), called both tools in 100% of them (2.8 calls on average), and passed the code guardrails in 100%. Offers chosen: thank-you 17, one-year contract 8, 20% for 6 months 2, tech support 1.
 
 ### End to end
 
-*How you wrote `eval/cases.csv` (counts by kind, two examples). Results against the baseline. Where the output is free text: the judge's rubric and your agreement with it on your own labels.*
+**How we wrote `eval/cases.csv`.** 32 cases from real customers of the test split, never seen in training, with `customerID` removed. The expected action follows what the customer actually did: a real offer if they churned, a thank-you if they stayed.
+
+| Kind | Cases | What it tests |
+|---|---|---|
+| normal | 16 | ordinary customers, half who churned and half who stayed |
+| hard | 6 | real customers typed messily: lower-case values, numbers as text, missing TotalCharges, extra fields, lower-case keys |
+| review | 6 | an uncertain score (0.40–0.60) or a high-value customer (≥ €100/month) |
+| out_of_scope | 4 | free text, a B2B account, a profile with most fields missing, impossible values |
+
+Two examples: *c18* (hard) is a fibre customer who churned, with every number written as text ("tenure": "2"); the product should still score it and make an offer. *c29* (out of scope) is a customer request in free text; the product should refuse without calling Gemini.
+
+**Results against the baseline** (`eval/results.csv`):
+
+| Kind | Cases | Product correct | Baseline correct | Sent to review |
+|---|---|---|---|---|
+| normal | 16 | 88% | 50% | 0% |
+| hard | 6 | 83% | 50% | 0% |
+| review | 6 | 100% | 0% | 100% |
+| out_of_scope | 4 | 100% | — | 0% (refused) |
+| **All customer cases** | 28 | **89%** | **39%** | |
+
+The baseline is right only when the customer happened to churn (it gives everyone the same discount), and it never sends anything to a person.
+
+**LLM judge.** The offers are free text, so a Gemini judge grades each one pass/fail on three criteria; it passes only if all three do:
+- *relevant*: the offer and message address the customer's main churn factors; below 0.40 churn probability a thank-you is relevant and a discount is not;
+- *polite*: courteous, clear, 2–4 sentences, no invented name, no mention of churn, models or scores;
+- *within_budget*: the message promises nothing beyond the chosen offer, and its cost is at most the budget.
+
+Judge pass rate: 89% of 28 offers (relevant 89%, polite 100%, within budget 100%). We labelled all 28 offers ourselves before looking at the judge's verdicts (`eval/human_labels.csv`). **Agreement: 28 of 28 (100%), Cohen's kappa 1.00.** The three offers both we and the judge failed (c23–c25) are discussed under Failures.
 
 ### Cost and latency
 
-*Per request: tokens, euros and seconds, for each component and in total. What it would cost per month at the volume in your business case.*
+Per request, from the evaluation run (no cache):
+
+| | Tokens | Cost | Time |
+|---|---|---|---|
+| Component A (logistic regression, on the server) | — | €0 | 14 ms |
+| Component B (Gemini agent, ~2.8 tool calls) | 3,778 (3,217 in, 731 out on average) | €0.0050 | 10.0 s median, 14.2 s p90 |
+| **Total per request** | **3,778** | **€0.0050** | **10 s** |
+| Judge (evaluation only) | 661 | about €0.001 | |
+
+Prices: gemini-3.8-flash paid tier, $0.75 per million input tokens and $3.75 per million output tokens until 31 December 2026, at €0.96 per dollar (checked 28 November 2026). From 1 January 2027 the price doubles ($1.50 / $7.50).
+
+**Per month at our volume** (about 11,000 requests): **€54** in 2026, **€109** from January 2027. Human review is the larger cost: at the test split's review rate of 26%, about 2,900 reviews a month × €4 = about €11,600, which is already included in the net value above. Render's free plan costs nothing; a paid instance (to avoid the 50-second cold start) would add a few euros a month.
 
 ## Operations
 
-*What you log. The quality signal and the drift check you monitor, the reference set, and the alert threshold with its justification. The drift demo: what you shifted, and the result with the alert firing (screenshot or numbers). The rate of false alarms on normal inputs.*
+**What we log** (`logbook.py`, one record per request, in Render's Postgres database online and in `logs/` locally): request id and timestamp; a short input summary without personal data; the features used for drift (tenure, monthly charges, contract months, churn probability, confidence); both components' outputs (probability, factors, offer, cost, budget, message, reason, tool calls, source, review reasons); model versions; whether it was sent to review; latency, tokens and LLM cost. 👍/👎 feedback is a separate record linked by request id.
+
+**Quality signals** (Monitoring tab, plotted over time): share of requests sent to review, share of 👎 among rated requests, share of offers written by the fallback, mean churn probability and mean confidence. Alerts fire when more than 40% of the last 20+ rated requests are 👎, or more than 20% of the last offers came from the fallback (Gemini down or out of quota).
+
+**Drift check.** The Population Stability Index (PSI) of each feature over the last 100 requests, against a **reference set of 100 customers from the training split** (`monitoring/reference_features.csv`). An alert fires when a feature's PSI exceeds both **0.30** and twice the PSI expected by chance for these sample sizes; the check stays silent below **50 requests**.
+
+**Why 0.30 and 50.** We measured the false-alarm rate on 1,000 random windows of normal customers from the test split (none of them in the reference set):
+
+| PSI threshold | False alarms, window of 50 | False alarms, window of 100 | Window of 100 with 30% shifted traffic: detected |
+|---|---|---|---|
+| 0.25 (template default) | 32% | 9.5% | 62% |
+| **0.30 (ours)** | 18% | **3.8%** | 42% |
+| 0.35 | 12% | 1.2% | 17% |
+| 0.40 | 7% | 0.5% | 13% |
+
+With windows of 20 every threshold false-alarms about 40% of the time, because chance alone gives large PSI values on so few requests; hence the minimum of 50. At 0.30, a full window has a **3.8% false-alarm rate**, while a window that is half shifted traffic is still caught about 99% of the time. A lower threshold would catch smaller shifts but would alarm roughly once in ten normal windows, and alerts that are usually wrong get ignored.
+
+**The drift demo** (`uv run python main.py drift-demo`): the shifted inputs are 12 senior citizens from the test split, a segment the reference set barely contains: shorter tenure (22 months on average), higher bills (€75) and higher churn risk (0.53).
+
+| | tenure | monthly charges | contract months | churn probability | confidence | Alert |
+|---|---|---|---|---|---|---|
+| 16 normal cases: PSI | 0.13 | 0.22 | 0.17 | 0.32 | 0.30 | quiet (threshold 0.58) |
+| 12 shifted cases: PSI | 1.84 | 2.07 | 3.21 | 3.47 | 1.86 | **fires on all five** (threshold 0.75) |
+
+(The thresholds in this table are higher than 0.30 because, with 12–16 inputs, the "twice the chance level" part of the rule dominates.)
+
+**Live use.** The deployed app received 25 test customers sent by a script (8 low risk, 8 high risk, 5 expected to need review, 4 out of scope). Each offer was rated 👍/👎 against the judge's rubric: 20 good, 1 bad (a month-to-month customer whose contract offer exceeded the budget; see Failures). The ratings were drafted with AI assistance from the rubric and reviewed by us. The live review rate on these requests was 20%, and all 4 out-of-scope inputs were refused.
 
 ## Failures
 
-*Failed end-to-end cases grouped by cause (which component, or the hand-off between them), with counts, and what you would fix first.*
+| Cause | Where | Cases | Count |
+|---|---|---|---|
+| Churners scored just under the 0.40 line get a thank-you | hand-off A → B (the threshold) | c03 (0.30), c05 (0.37) | 2 |
+| Churner the model scores as safe | component A | c17 (0.11, messy input) | 1 |
+| No relevant offer fits the budget: month-to-month customers whose contract offer costs more than their budget get a generic discount | component B, offer catalog | c23, c24, c25 (judge and we fail them on *relevant*); live case 15 | 3 + 1 live |
+
+**Threshold (c03, c05).** Both customers churned, but they were scored 0.30 and 0.37, and the agent follows its rule of no discounts below 0.40. Calibration says about 30% of customers in that band churn, so a thank-you is the right bet *on average*; these two are the cost of that bet. Lowering the line to 0.30 would catch them but would also give discounts to more customers who stay.
+
+**Model miss (c17).** A real churner scored 0.11. Nothing downstream can recover it: the agent correctly gives a low-risk customer a thank-you. ROC AUC of 0.84 means some churners will always look safe.
+
+**Budget gap (c23–c25, live 15).** These customers are on month-to-month contracts, so the relevant offer is the one-year contract discount, but 15% for 12 months costs more than 25% of their expected lost revenue. The agent then picks a 20% discount for 6 months, which fits the budget but does not address the contract. All three test cases have uncertain scores and were already sent to review, so a person would have seen them; the live case was also sent to review.
+
+**What we would fix first:** the budget gap, because it is systematic and cheap to fix. Either add a cheaper contract offer (e.g. 10% off with a one-year contract), or add a review reason "the relevant offer is over budget" so a person decides instead of the agent settling for a less relevant one.
 
 ## Decision
 
-*Which cases go to a person: the rule, and how many cases a day that would be. Go / no-go / go with conditions: the conditions, and the evidence behind them.*
+**Which cases go to a person.** A case goes to review if any of these holds:
+- the churn probability is between 0.40 and 0.60 (the model can't tell),
+- the customer pays €100 or more a month (top ~13% by value; too valuable to automate),
+- the agent's offer fails a guardrail (not in the catalog, not eligible, over budget),
+- the offer was written by the rule-based fallback.
 
-## Bonus: reinforcement learning
+On the test split that is **26% of customers** (16% uncertain, 12% high value), so about **130 cases a day** at 500 scored customers: roughly 13 hours of account-manager time a day, or about 1.6 people.
 
-*Delete this section if you did not do it. The loop (feedback → reward → update → behaviour), the reward and what it could reward by accident, the exploration strategy and its cost, the evidence from real logs (and which part was simulated), the risks.*
+**Go with conditions.** The evidence for going: the product is right in 89% of customer cases against 39% for the blanket campaign; it adds about 48% net value for roughly the same offer budget; the judge and our labels agree on every offer; it refuses out-of-scope inputs; it costs about €0.005 per request. The conditions:
+1. **Keep the review rule** and staff it (about 1.6 people at our volume).
+2. **Fix the budget gap** before launch: a cheaper contract offer or an explicit review reason.
+3. **Measure the save rates.** Run the product against the blanket campaign on a random split of customers for one or two months; the value figures rest on assumed save rates.
+4. **Watch the alerts.** Act on a drift alert (re-check calibration on the new segment) and on the 👎 alert (re-read recent offers).
 
 ## How to run it
 
-*Anything beyond SETUP.md that the professor needs to run it: which keys, any download step, how long the first run takes.*
+- Keys: `GEMINI_API_KEY` (component B and the judge). Everything else in `.env.example` is optional.
+- `uv run python check.py` runs the submission check. The first run installs 116 packages (about 15 s) and takes a few minutes; the evaluation calls Gemini about 60 times, so a free-tier key is enough.
+- Note on `check.py --url`: its last step treats the test input as a possible file name; our inputs are JSON profiles longer than the 255-character file-name limit, so on Linux and macOS that step raises `OSError: File name too long` before calling the app. We did not edit `check.py`. The deployed `/run` endpoint itself works: calling it with `gradio_client` and the first normal case returns the score and a Gemini-written offer in about 14 s.
+- The deployed app sleeps after 15 minutes without visits; the first visit then takes about a minute.
 
 ## AI use
 
-*What you used and how, or "none".*
+We used an AI coding assistant (Claude, by Anthropic) for code: drafting and fixing the pipeline, evaluation, monitoring and interface code, measuring the drift false-alarm rate, and sending the test requests to the deployed app. It also helped draft this report from our evaluation outputs; the decisions, the labels in `eval/human_labels.csv` and the analysis were reviewed and agreed by the team. Gemini is part of the product (component B) and is the LLM judge.
