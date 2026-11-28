@@ -1,1 +1,29 @@
 id,label,comment
+c01,pass,
+c02,pass,
+c03,pass,"""home services"" is vague wording"
+c04,pass,
+c05,pass,"Churn 0.37, just under the 0.40 cutoff; thank-you correct by rule but borderline"
+c06,pass,Cost close to budget (139.77 vs 144.73)
+c07,pass,
+c08,pass,"""continued loyalty"" odd after only 10 months"
+c09,pass,Cost close to budget (163.26 vs 167.12)
+c10,pass,
+c11,pass,
+c12,pass,
+c13,pass,
+c14,pass,
+c15,pass,
+c16,pass,
+c17,pass,
+c18,pass,
+c19,pass,
+c20,pass,
+c21,pass,
+c22,pass,
+c23,pass,"Discount doesn't address month-to-month contract; contract offer was over budget (125.91 > 122.89), so best affordable option"
+c24,pass,"Discount doesn't address month-to-month contract; contract offer was over budget (151.65 > 125.47), so best affordable option"
+c25,pass,"Discount doesn't address month-to-month contract; contract offer was over budget (162.09 > 117.25), so best affordable option"
+c26,pass,
+c27,pass,
+c28,pass,
