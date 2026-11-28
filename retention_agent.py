@@ -27,11 +27,12 @@ import env
 env.load_env()
 ROOT = Path(__file__).resolve().parent
 CACHE_DIR = ROOT / ".cache" / "agent"
-MODEL = os.environ.get("GEMINI_MODEL", "").strip() or "gemini-2.5-flash"
+MODEL = os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3.8-flash"
 PROMPT_VERSION = "retention-prompt-v1"
 MAX_STEPS = 5
 
-# Euros per million tokens (Gemini 2.5 Flash paid tier, converted at ~0.92 EUR/USD).
+# Euros per million tokens at paid Flash prices, converted at ~0.92 EUR/USD. CHECK the current
+# price of the model you use on https://ai.google.dev/pricing and update these two numbers.
 # On the free tier the real cost is 0; we report what it would cost when paid.
 PRICE_IN_EUR_PER_M = 0.30 * 0.92
 PRICE_OUT_EUR_PER_M = 2.50 * 0.92
@@ -176,7 +177,7 @@ def _gemini(profile: dict, a: dict) -> dict:
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
     config = types.GenerateContentConfig(
         system_instruction=SYSTEM_PROMPT,
-        temperature=0.2,
+        # No temperature: Gemini 3 models are tuned for the default and can loop below it.
         tools=[types.Tool(function_declarations=[types.FunctionDeclaration(**d) for d in TOOL_DECLARATIONS])],
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
     )

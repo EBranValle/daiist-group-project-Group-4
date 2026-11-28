@@ -172,6 +172,12 @@ def main() -> None:
           f"fallback: {(offers['source'] == 'fallback').mean():.0%}")
     print(f"called both tools: {offers['tools_used'].eq('compute_discount_cost,lookup_offer_catalog').mean():.0%}; "
           f"mean tool calls: {offers['n_tool_calls'].mean():.1f}; guardrails passed: {offers['guardrail_ok'].mean():.0%}")
+    fallback = offers[offers["source"] == "fallback"]
+    if len(fallback):
+        reasons = fallback["outputs"].map(lambda o: json.loads(o)["component_b"]["reason"]).value_counts()
+        print("WHY THE FALLBACK WAS USED (fix this before trusting the numbers):")
+        for reason, n in reasons.items():
+            print(f"  {n} x {reason}")
     print("offers chosen: " + ", ".join(f"{k} {v}" for k, v in offers["offer_id"].value_counts().items()))
 
     print("\n## 3. End to end vs. baseline\n")
@@ -188,8 +194,12 @@ def main() -> None:
 
     print("\n## 4. LLM judge\n")
     judged = results.dropna(subset=["judge_pass"])
+    errors = results["judge_comment"].dropna().astype(str)
+    errors = errors[errors.str.startswith("judge error")]
+    if len(errors):
+        print(f"{len(errors)} judge calls failed, e.g.: {errors.iloc[0]}")
     if judged.empty:
-        print("Not run: set GEMINI_API_KEY.")
+        print("Not run: set GEMINI_API_KEY (or see the judge errors above).")
     else:
         judged[["id", "judge_pass", *[f"judge_{c}" for c in judge.CRITERIA], "judge_comment"]].to_csv(
             EVAL / "judge_results.csv", index=False)

@@ -63,12 +63,15 @@ def judge(profile_summary: str, a: dict, b: dict) -> dict:
     from google.genai import types
 
     client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
-    response = retention_agent._with_retries(lambda: client.models.generate_content(
-        model=MODEL, contents=prompt,
-        config=types.GenerateContentConfig(system_instruction=RUBRIC, temperature=0.0,
-                                           response_mime_type="application/json"),
-    ))
-    data = json.loads(re.search(r"\{.*\}", response.text, re.S).group(0))
+    try:
+        response = retention_agent._with_retries(lambda: client.models.generate_content(
+            model=MODEL, contents=prompt,
+            config=types.GenerateContentConfig(system_instruction=RUBRIC, response_mime_type="application/json"),
+        ))
+        data = json.loads(re.search(r"\{.*\}", response.text, re.S).group(0))
+    except Exception as error:  # noqa: BLE001 - one failed verdict must not stop the evaluation
+        return {c: None for c in CRITERIA} | {"pass": None, "tokens": 0,
+                                              "comment": f"judge error: {type(error).__name__}: {str(error)[:200]}"}
     usage = response.usage_metadata
     out = {c: bool(data.get(c)) for c in CRITERIA}
     out |= {"pass": all(out.values()), "comment": data.get("comment", ""),
