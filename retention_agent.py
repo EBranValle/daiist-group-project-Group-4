@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parent
 CACHE_DIR = ROOT / ".cache" / "agent"
 MODEL = os.environ.get("GEMINI_MODEL", "").strip() or "gemini-3.8-flash"
 PROMPT_VERSION = "retention-prompt-v1"
-MAX_STEPS = 5
+MAX_STEPS = 6  # model turns; the last one may not call tools, so it must answer
 
 # Euros per million tokens at paid Flash prices, converted at ~0.92 EUR/USD. CHECK the current
 # price of the model you use on https://ai.google.dev/pricing and update these two numbers.
@@ -184,8 +184,15 @@ def _gemini(profile: dict, a: dict) -> dict:
     contents = [types.Content(role="user", parts=[types.Part.from_text(text=_user_prompt(profile, a))])]
     p = a["churn_probability"]
     trace, tokens_in, tokens_out, model_version = [], 0, 0, MODEL
-    for _ in range(MAX_STEPS):
-        response = _with_retries(lambda: client.models.generate_content(model=MODEL, contents=contents, config=config))
+    final_config = config.model_copy(update={"tool_config": types.ToolConfig(
+        function_calling_config=types.FunctionCallingConfig(mode="NONE"))})
+    for step in range(MAX_STEPS):
+        step_config = final_config if step == MAX_STEPS - 1 else config
+        if step == MAX_STEPS - 1:
+            # Added to the last tool results (same user turn), not as a separate turn.
+            contents[-1].parts.append(types.Part.from_text(
+                text="You have all the tool results you need. Reply now with the final JSON only."))
+        response = _with_retries(lambda: client.models.generate_content(model=MODEL, contents=contents, config=step_config))
         usage = response.usage_metadata
         tokens_in += (usage.prompt_token_count or 0) if usage else 0
         tokens_out += ((usage.candidates_token_count or 0) + (getattr(usage, "thoughts_token_count", 0) or 0)) if usage else 0
