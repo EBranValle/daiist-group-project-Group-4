@@ -160,25 +160,25 @@ Prices: gemini-3.8-flash paid tier, $0.75 per million input tokens and $3.75 per
 
 **Drift check.** The Population Stability Index (PSI) of each feature over the last 100 requests, against a **reference set of 100 customers from the training split** (`monitoring/reference_features.csv`). An alert fires when a feature's PSI exceeds both **0.30** and twice the PSI expected by chance for these sample sizes; the check stays silent below **50 requests**.
 
-**Why 0.30 and 50.** We measured the false-alarm rate on 1,000 random windows of normal customers from the test split (none of them in the reference set):
+**Why 0.30 and 50.** `drift_calibration.py` replays 1,000 random windows of test-split customers (none of them in the reference set) through the same drift check, with 0% to 100% of each window replaced by senior citizens, the segment of the drift demo (`eval/drift_calibration.csv`). Share of windows that alert:
 
-| PSI threshold | False alarms, window of 50 | False alarms, window of 100 | Window of 100 with 30% shifted traffic: detected |
-|---|---|---|---|
-| 0.25 (template default) | 32% | 9.5% | 62% |
-| **0.30 (ours)** | 18% | **3.8%** | 42% |
-| 0.35 | 12% | 1.2% | 17% |
-| 0.40 | 7% | 0.5% | 13% |
+| PSI threshold | Window 50: normal (false alarms) | Window 100: normal (false alarms) | Window 100: 30% seniors | Window 100: 50% seniors | Window 100: all seniors |
+|---|---|---|---|---|---|
+| 0.25 (template default) | 33% | 9.5% | 21% | 49% | 100% |
+| **0.30 (ours)** | 19% | **3.0%** | 9% | 27% | **99.9%** |
+| 0.35 | 12% | 1.6% | 4% | 12% | 99% |
+| 0.40 | 7% | 0.7% | 1.5% | 7% | 98% |
 
-With windows of 20 every threshold false-alarms about 40% of the time, because chance alone gives large PSI values on so few requests; hence the minimum of 50. At 0.30, a full window has a **3.8% false-alarm rate**, while a window that is half shifted traffic is still caught about 99% of the time. A lower threshold would catch smaller shifts but would alarm roughly once in ten normal windows, and alerts that are usually wrong get ignored.
+With windows of 20 every threshold false-alarms about 40% of the time, because chance alone gives large PSI values on so few requests; hence the minimum of 50. At 0.30 a full window false-alarms **3% of the time** and catches a window of traffic from a new segment almost always (99.9%). The price is that a partial mix is mostly missed: with half the traffic from seniors the alert fires in only 27% of windows. We accept that trade-off because an alert that is wrong one time in ten (0.25) gets ignored; a partial shift shows up instead in the quality signals (mean churn probability and review rate over time).
 
 **The drift demo** (`uv run python main.py drift-demo`): the shifted inputs are 12 senior citizens from the test split, a segment the reference set barely contains: shorter tenure (22 months on average), higher bills (€75) and higher churn risk (0.53).
 
 | | tenure | monthly charges | contract months | churn probability | confidence | Alert |
 |---|---|---|---|---|---|---|
-| 16 normal cases: PSI | 0.13 | 0.22 | 0.17 | 0.32 | 0.30 | quiet (threshold 0.58) |
+| 20 normal cases: PSI | 0.28 | 0.29 | 0.15 | 0.14 | 0.14 | quiet (threshold 0.48) |
 | 12 shifted cases: PSI | 1.84 | 2.07 | 3.21 | 3.47 | 1.86 | **fires on all five** (threshold 0.75) |
 
-(The thresholds in this table are higher than 0.30 because, with 12–16 inputs, the "twice the chance level" part of the rule dominates.)
+(The thresholds in this table are higher than 0.30 because, with 12–20 inputs, the "twice the chance level" part of the rule dominates.)
 
 **Live use.** The deployed app received 25 test customers sent by a script (8 low risk, 8 high risk, 5 expected to need review, 4 out of scope). Each offer was rated 👍/👎 against the judge's rubric: 20 good, 1 bad (a month-to-month customer whose contract offer exceeded the budget; see Failures). The ratings were drafted with AI assistance from the rubric and reviewed by us. The live review rate on these requests was 20%, and all 4 out-of-scope inputs were refused.
 
@@ -223,7 +223,7 @@ On the test split that is **26% of customers** (16% uncertain, 12% high value), 
 
 - Keys: `GEMINI_API_KEY` (component B and the judge). Everything else in `.env.example` is optional.
 - `uv run python check.py` runs the submission check. The first run installs 116 packages (about 15 s) and takes a few minutes; the evaluation calls Gemini about 60 times, so a free-tier key is enough.
-- Note on `check.py --url`: its last step treats the test input as a possible file name; our inputs are JSON profiles longer than the 255-character file-name limit, so on Linux and macOS that step raises `OSError: File name too long` before calling the app. We did not edit `check.py`. The deployed `/run` endpoint itself works: calling it with `gradio_client` and the first normal case returns the score and a Gemini-written offer in about 14 s.
+- `uv run python check.py --url https://churn-rescue.onrender.com` also tests the deployed app. Its first `normal` case is the file `eval/inputs/c01.json` rather than JSON text, because `check.py` treats the test input as a possible file name and a JSON profile is longer than the 255-character file-name limit. The pipeline reads `.json` files only from the repo's `eval/` folder and Gradio's upload folder.
 - The deployed app sleeps after 15 minutes without visits; the first visit then takes about a minute.
 
 ## AI use

@@ -11,7 +11,10 @@ Component A scores churn and explains it; its probability and factors are the in
 of component B, which picks an offer with tools and writes the message.
 """
 
+import ast
 import json
+import os
+import tempfile
 from pathlib import Path
 
 import churn_model
@@ -40,11 +43,40 @@ REFUSAL = ("I can only score existing customer profiles with the Telco fields "
            "(contract, services, tenure, monthly charges...). This input is out of scope: {why}.")
 
 
+# .json files may only be read from these folders: the repo's eval/ (example cases) and
+# Gradio's upload folder (a file sent to /run, e.g. by `check.py --url`).
+ALLOWED_INPUT_DIRS = [
+    churn_model.ROOT / "eval",
+    Path(os.environ.get("GRADIO_TEMP_DIR", Path(tempfile.gettempdir()) / "gradio")),
+]
+
+
+def _input_file(text: str) -> Path | None:
+    """The .json file named by the input, if any and if it is in an allowed folder.
+
+    The input can be a path (`eval/inputs/c01.json`), or the description Gradio passes to
+    the text box when a file is uploaded to /run: "{'path': '/tmp/gradio/.../c01.json', ...}".
+    """
+    if text.startswith("{'path':"):
+        try:
+            text = str(ast.literal_eval(text)["path"])
+        except (ValueError, SyntaxError, KeyError, TypeError):
+            return None
+    if len(text) > 300 or not text.endswith(".json"):
+        return None
+    path = Path(text) if Path(text).is_absolute() else churn_model.ROOT / text
+    try:
+        path = path.resolve()
+        allowed = any(path.is_relative_to(d.resolve()) for d in ALLOWED_INPUT_DIRS)
+        return path if allowed and path.is_file() else None
+    except OSError:
+        return None
+
+
 def read_input(raw_input: str) -> dict:
     """The profile as a dict. Raises InvalidProfile if it is not one."""
     text = str(raw_input).strip()
-    path = Path(text)
-    if len(text) < 300 and path.suffix == ".json" and path.is_file():
+    if path := _input_file(text):
         text = path.read_text(encoding="utf-8")
     try:
         data = json.loads(text)
