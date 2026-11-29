@@ -100,6 +100,7 @@ Everything below is already committed; rerun only if you change the model or the
 uv run python churn_model.py        # component A: train, compare with gradient boosting, save models/churn_model.joblib
 uv run python make_eval_sets.py     # draft eval/cases.csv, reference.csv, shifted.csv from the held-out split
 uv run python main.py reference     # monitoring/reference_features.csv
+uv run python drift_calibration.py  # false-alarm and detection rates of the drift alert (eval/drift_calibration.csv)
 uv run python main.py evaluate      # all the numbers for REPORT.md (needs GEMINI_API_KEY for the agent and the judge)
 ```
 

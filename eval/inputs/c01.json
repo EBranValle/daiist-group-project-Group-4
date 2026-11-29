@@ -1,0 +1,21 @@
+{
+ "tenure": 49,
+ "MonthlyCharges": 30.2,
+ "gender": "Male",
+ "SeniorCitizen": 0,
+ "Partner": "No",
+ "Dependents": "No",
+ "PhoneService": "No",
+ "MultipleLines": "No phone service",
+ "InternetService": "DSL",
+ "OnlineSecurity": "No",
+ "OnlineBackup": "No",
+ "DeviceProtection": "Yes",
+ "TechSupport": "No",
+ "StreamingTV": "No",
+ "StreamingMovies": "No",
+ "Contract": "Month-to-month",
+ "PaperlessBilling": "Yes",
+ "PaymentMethod": "Bank transfer (automatic)",
+ "TotalCharges": 1453.1
+}

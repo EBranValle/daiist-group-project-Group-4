@@ -1,19 +1,21 @@
 """
 Monitoring: quality signals over time, drift against the reference set, alerts.
 
-Drift thresholds measured on random windows of normal customers from the test
-split (not in the reference set), 1,000 windows per setting:
+Drift thresholds measured by drift_calibration.py (eval/drift_calibration.csv): 1,000
+random windows of test-split customers (not in the reference set), with 0-100% of each
+window replaced by senior citizens. Share of windows that alert:
 
-  PSI_ALERT  window 50: false alarms  window 100: false alarms  window 100: detects 30% shifted traffic
-  0.25 (old)        32%                       9.5%                        62%
-  0.30              18%                       3.8%                        42%
-  0.35              12%                       1.2%                        17%
-  0.40               7%                       0.5%                        13%
+  PSI_ALERT  w50 normal  w100 normal  w100 30% seniors  w100 50% seniors  w100 all seniors
+  0.25 (old)    33%         9.5%           21%               49%              100%
+  0.30          19%         3.0%            9%               27%              99.9%
+  0.35          12%         1.6%            4%               12%               99%
+  0.40           7%         0.7%          1.5%                7%               98%
   At window 20 every setting gives ~40% false alarms (the noise term dominates).
 
-We chose PSI_ALERT = 0.30 and MIN_WINDOW = 50: ~4% false alarms on a full window of
-100, still catching a 50%-shifted window ~99% of the time. Below 50 requests the
-check stays silent instead of alarming on noise.
+We chose PSI_ALERT = 0.30 and MIN_WINDOW = 50: 3% false alarms on a full window of 100,
+and a window of traffic from a new segment is caught 99.9% of the time. A partial mix
+is mostly missed (27% at half seniors); the quality signals over time cover that case.
+Below 50 requests the check stays silent instead of alarming on noise.
 """
 
 from pathlib import Path
