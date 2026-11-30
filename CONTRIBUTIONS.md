@@ -8,8 +8,8 @@
 |---|---|---|
 | Antonio | antoniovicenzo | Human labels of the 28 offers, evaluation run, Render deployment, live testing and ratings, drift threshold and prices, app interface, report |
 | Edgar | EBranValle | Repository owner, project set-up and first version of the code, Gemini integration, evaluation runs |
-| Juan Carlos | juchavarriav | Contributed with the report|
-| Emanuel | emanuelhenriquez | *[fill in]*  |
+| Juan Carlos | juchavarriav | Contributed with the report and presentation|
+| Emanuel | emanuelhenriquez | Contributed with the report and presentation  |
 | Sebastián | sdelgadoapar | *[fill in]* |
 | Gonzalo | GonzaloRuiz52 | *[fill in]* |
 
@@ -28,4 +28,4 @@
 | 2026-11-28 | Antonio | Restyled the app interface; merged PR #5 |
 | 2026-11-28 | Antonio | Sent 25 test customers to the live app and rated the offers |
 | 2026-11-28 | Antonio | Drafted REPORT.md and CONTRIBUTIONS.md |
-| *[date]* | *[name]* | *[fill in: each member's own work]* |
+| 2026-11-30 | JuanCa | Did the report, and put it in CONTRIBUTIONS.md |
