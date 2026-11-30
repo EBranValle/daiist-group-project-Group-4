@@ -19,8 +19,8 @@
 
 | Date | Who | What |
 |---|---|---|
-| 2026-11-28 | Edgar | Set up the repo from the template; first version of the pipeline, churn model, Gemini agent, evaluation sets, judge and monitoring |
-| 2026-11-28 | Edgar | Gemini key handling in `.env.example`; fixes to the agent (final answer on the last step); evaluation runs with Gemini |
+| 2026-11-28 | Edgar & Sebas | Set up the repo from the template; first version of the pipeline, churn model, Gemini agent, evaluation sets, judge and monitoring |
+| 2026-11-28 | Edgar & Sebas | Gemini key handling in `.env.example`; fixes to the agent (final answer on the last step); evaluation runs with Gemini |
 | 2026-11-28 | Antonio | Labelled all 28 offers against the judge's rubric (`eval/human_labels.csv`); agreement with the judge 28/28 |
 | 2026-11-28 | Antonio | Drift threshold from a measured false-alarm rate, and current Gemini prices; merged PR #4 |
 | 2026-11-28 | Antonio | Re-ran the evaluation with the labels and new prices |
