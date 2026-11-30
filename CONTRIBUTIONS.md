@@ -29,3 +29,4 @@
 | 2026-11-28 | Antonio | Sent 25 test customers to the live app and rated the offers |
 | 2026-11-28 | Antonio | Drafted REPORT.md and CONTRIBUTIONS.md |
 | 2026-11-30 | JuanCa | Did the report, and put it in CONTRIBUTIONS.md |
+| 2026-11-30 | Emanuel | Helped with the presentation and revise the report, and put it in CONTRIBUTIONS.md |
