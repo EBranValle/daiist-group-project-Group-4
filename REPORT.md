@@ -75,7 +75,7 @@ customer profile (JSON)
 - *Component B: Gemini (gemini-3.8-flash)* through the API, with function calling. Choosing an offer and writing a short, polite message is a language task; tool calls keep the money arithmetic out of the model (it asks the tool for costs instead of computing them). Flash is cheap (€0.005 per request) and fast enough (10 s median).
 - A *rule-based fallback* picks the cheapest eligible offer that fits if Gemini fails or there is no key; those cases always go to review.
 
-**Reused from assignments 1–3.** Small parts only, adapted rather than copied whole: the logistic-regression training and evaluation workflow and the Gradio layout (assignment 1), the idea of a cost-based threshold that sends uncertain cases to human review (assignment 2), and calling Gemini with tools and caching its answers so evaluation runs don't spend the free quota twice (assignment 3). These come from team members' own submissions *[name whose for each]*.
+**Reused from assignments 1–3.** Small parts only, adapted rather than copied whole: the logistic-regression training and evaluation workflow and the Gradio layout (assignment 1), the idea of a cost-based threshold that sends uncertain cases to human review (assignment 2), and calling Gemini with tools and caching its answers so evaluation runs don't spend the free quota twice (assignment 3). These come from team members' own submissions.
 
 ## Data
 
