@@ -31,7 +31,12 @@ PSI_ALERT = 0.30       # alert when a feature's PSI exceeds this (see the table 
 NOISE_MULTIPLE = 2     # ...and this many times the PSI expected by chance (psi_noise)
 WINDOW = 100           # the drift check looks at the last WINDOW requests...
 MIN_WINDOW = 50        # ...and stays silent with fewer than this (at 20, ~40% false alarms)
-THUMBS_DOWN_ALERT = 0.4  # PLACEHOLDER: alert when this share of rated requests is 👎
+THUMBS_DOWN_ALERT = 0.4  # alert when more than this share of the last rated requests is 👎...
+MIN_RATED = 20           # ...once at least this many are rated
+# Why 40% and 20: the LLM judge fails 17% of offers (eval/results.csv). If users dislike
+# offers at that normal rate, 20 ratings exceed 40% 👎 with probability 0.3% (binomial),
+# so the alert almost never fires on normal traffic; if half of the offers are bad, it
+# fires 75% of the time at 20 ratings and 97% at 100.
 FALLBACK_ALERT = 0.2     # alert when more than this share of offers is written by the fallback (Gemini down / quota)
 
 
@@ -172,7 +177,7 @@ def alerts(logs: pd.DataFrame, reference: pd.DataFrame | None) -> list[str]:
         for row in report[report["alert"]].itertuples():
             fired.append(f"Drift in `{row.feature}`: PSI {row.psi} > {row.threshold} over the last {len(window)} requests.")
     rated = window["feedback"].dropna().astype(float) if not window.empty else pd.Series(dtype=float)
-    if len(rated) >= MIN_WINDOW and (rated < 0).mean() > THUMBS_DOWN_ALERT:
+    if len(rated) >= MIN_RATED and (rated < 0).mean() > THUMBS_DOWN_ALERT:
         fired.append(f"{(rated < 0).mean():.0%} of the last {len(rated)} rated requests are 👎 (> {THUMBS_DOWN_ALERT:.0%}).")
     source = _component_b(window, "source").dropna() if not window.empty else pd.Series(dtype=object)
     if len(source) >= 5 and (source == "fallback").mean() > FALLBACK_ALERT:
