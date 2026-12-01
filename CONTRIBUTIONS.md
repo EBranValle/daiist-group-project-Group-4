@@ -11,7 +11,7 @@
 | Juan Carlos | juchavarriav | Contributed with the report and presentation|
 | Emanuel | emanuelhenriquez | Contributed with the report and presentation  |
 | Sebastián | sdelgadoapar | Pair programming with Edgar on the first version of the code: pipeline, churn model, Gemini agent, evaluation and monitoring |
-| Gonzalo | GonzaloRuiz52 | *[fill in]* |
+| Gonzalo | GonzaloRuiz52 | Contributed with report and presentation |
 
 ## Log
 
