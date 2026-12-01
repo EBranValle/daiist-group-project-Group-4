@@ -180,7 +180,7 @@ With windows of 20 every threshold false-alarms about 40% of the time, because c
 
 (The thresholds in this table are higher than 0.30 because, with 12–20 inputs, the "twice the chance level" part of the rule dominates.)
 
-**Live use.** The deployed app received 25 test customers sent by a script (8 low risk, 8 high risk, 5 expected to need review, 4 out of scope). Each offer was rated 👍/👎 against the judge's rubric: 20 good, 1 bad (a month-to-month customer whose contract offer exceeded the budget; see Failures). The ratings were drafted with AI assistance from the rubric and reviewed by us. The live review rate on these requests was 20%, and all 4 out-of-scope inputs were refused.
+**Live use.** The deployed app received 25 test customers sent by a script (8 low risk, 8 high risk, 5 expected to need review, 4 out of scope). Each offer was rated 👍/👎 against the judge's rubric: 20 good, 1 bad (a month-to-month customer whose contract offer exceeded the budget; see Failures). The ratings were drafted manually with help from an AI assistant using the rubric and reviewed by us. The live review rate on these requests was 20%, and all 4 out-of-scope inputs were refused.
 
 ## Failures
 
